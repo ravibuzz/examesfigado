@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo de Hepatologia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .correct {
+            background-color: #D1FAE5 !important; /* green-100 */
+            border-color: #10B981 !important; /* green-500 */
+            color: #065F46; /* green-800 */
+        }
+        .incorrect {
+            background-color: #FEE2E2 !important; /* red-100 */
+            border-color: #EF4444 !important; /* red-500 */
+            color: #991B1B; /* red-800 */
+        }
+        .explanation {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .progress-bar-inner {
+            transition: width 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="w-full max-w-3xl bg-white rounded-xl shadow-2xl p-6 md:p-10 space-y-8">
+        <!-- Header Section -->
+        <div>
+            <div class="flex justify-between items-center mb-2">
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-900">Quiz de Avaliação Hepática</h1>
+                <span id="question-counter" class="text-sm font-semibold text-gray-500 bg-gray-200 px-3 py-1 rounded-full"></span>
+            </div>
+             <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full progress-bar-inner" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Question Section -->
+        <div id="question-section" class="space-y-6">
+            <h2 id="question-text" class="text-lg md:text-xl font-semibold text-gray-800 leading-relaxed">Carregando pergunta...</h2>
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Options will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Feedback and Navigation -->
+        <div id="navigation-section" class="flex justify-end pt-4 border-t border-gray-200">
+             <button id="next-button" class="hidden bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-transform transform hover:scale-105">Próxima</button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-container" class="hidden text-center space-y-6">
+            <h2 class="text-3xl font-bold text-gray-900">Quiz Finalizado!</h2>
+            <p class="text-xl text-gray-700">Sua pontuação final é:</p>
+            <p id="score-text" class="text-5xl font-extrabold text-blue-600"></p>
+            <p id="feedback-text" class="text-lg text-gray-600"></p>
+            <button id="restart-button" class="bg-gray-800 text-white font-bold py-3 px-10 rounded-lg shadow-md hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50 transition-transform transform hover:scale-105">
+                Refazer o Quiz
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "Um paciente de 55 anos, etilista crônico, apresenta-se ao serviço de emergência com icterícia, ascite e confusão mental. Os exames laboratoriais revelam AST 250 UI/L, ALT 110 UI/L, bilirrubina total de 8 mg/dL (predomínio de direta), albumina de 2,5 g/dL e tempo de protrombina (TP) alargado, que não se corrige após administração de vitamina K. Com base nesses achados, qual das seguintes interpretações é a mais completa e precisa?",
+                options: [
+                    { text: "O quadro sugere uma hepatite viral aguda, evidenciada pela elevação das transaminases e pela icterícia, sendo a não correção do TP um sinal de falência hepática fulminante.", isCorrect: false, explanation: "Incorreta. Em hepatites virais agudas, o padrão típico é uma relação AST/ALT < 1,0. A não correção do TP aponta para uma falha crônica na capacidade de síntese do fígado, e não necessariamente uma falência fulminante de causa aguda." },
+                    { text: "A relação AST/ALT > 2,0 é altamente sugestiva de hepatopatia alcoólica, e a hipoalbuminemia, associada à não correção do TP, indica uma disfunção de síntese hepática grave e crônica, provavelmente cirrose.", isCorrect: true, explanation: "Correta. A relação AST/ALT (250/110 ≈ 2.27) é > 2,0, clássica da hepatopatia alcoólica. A hipoalbuminemia e o TP alargado que não responde à vitamina K são marcadores de insuficiência hepática crônica grave (cirrose)." },
+                    { text: "O padrão de lesão é colestático, indicado pelo predomínio de bilirrubina direta. A relação AST/ALT é inespecífica e a falha na correção do TP indica apenas má absorção de vitamina K.", isCorrect: false, explanation: "Incorreta. Embora haja um componente colestático, o padrão principal de lesão é hepatocelular (aumento de transaminases). A não correção do TP indica falha de síntese hepática, não apenas má absorção." },
+                    { text: "Trata-se de uma lesão hepatocelular aguda por intoxicação medicamentosa, pois a ALT, enzima mais específica do fígado, está elevada. A hipoalbuminemia é provavelmente decorrente de desnutrição.", isCorrect: false, explanation: "Incorreta. A relação AST/ALT > 2,0 não é típica de hepatotoxicidade por drogas (onde geralmente ALT > AST). Além disso, a hipoalbuminemia e o TP alargado em conjunto apontam para uma doença crônica grave." }
+                ]
+            },
+            {
+                question: "Uma paciente de 45 anos, assintomática, realiza exames de rotina que mostram uma fosfatase alcalina (FAL) de 350 UI/L (normal < 120 UI/L), com transaminases e bilirrubinas normais. A paciente não está grávida e não relata dor óssea. Qual seria o próximo passo mais custo-efetivo e adequado para diferenciar a origem da hiperfosfatasemia?",
+                options: [
+                    { text: "Solicitar a dosagem de 5'-nucleotidase, pois é o marcador mais específico para colestase e não sofre elevação em doenças ósseas.", isCorrect: false, explanation: "Incorreta. Embora a 5'-nucleotidase seja útil, o material de referência aponta que ela foi largamente substituída por uma alternativa mais barata e disponível, não sendo a opção mais custo-efetiva." },
+                    { text: "Solicitar a dosagem de Leucinoaminopeptidase (LAP), por ser um indicador sensível para metástases hepáticas, uma causa importante de aumento isolado de FAL.", isCorrect: false, explanation: "Incorreta. Similar à 5'-nucleotidase, a LAP também é um exame mais caro e menos utilizado na prática clínica atual para este fim, segundo o material." },
+                    { text: "Solicitar a dosagem de gamaglutamiltransferase (GGT), pois tem boa sensibilidade para doenças hepatobiliares, não se eleva em doenças ósseas e substituiu em grande parte os outros marcadores na prática clínica por ser mais disponível e de menor custo.", isCorrect: true, explanation: "Correta. A GGT é o exame de escolha para diferenciar a origem de uma FAL elevada. É hepato-específica (não se altera em doenças ósseas), sensível, barata e amplamente disponível, tornando-a a opção mais custo-efetiva." },
+                    { text: "Realizar uma biópsia hepática, pois o aumento isolado e significativo da FAL pode ser o único sinal de uma doença hepática infiltrativa grave.", isCorrect: false, explanation: "Incorreta. A biópsia é um procedimento invasivo e não seria o próximo passo na investigação. Exames não invasivos como a GGT devem ser realizados primeiro." }
+                ]
+            },
+             {
+                question: "Um homem de 30 anos dá entrada no pronto-socorro com icterícia de início há 2 dias, febre e mal-estar. Os exames mostram: ALT 1500 UI/L, AST 900 UI/L, bilirrubina total 6 mg/dL. Qual padrão de lesão hepática e qual a correlação fisiopatológica mais provável para a razão AST/ALT encontrada?",
+                options: [
+                    { text: "Lesão crônica, com predomínio de AST sobre ALT (razão > 1,0), indicando dano progressivo às mitocôndrias, como na cirrose.", isCorrect: false, explanation: "Incorreta. A razão AST/ALT aqui é 900/1500 = 0,6, que é menor que 1,0. O predomínio de AST é característico de lesões crônicas." },
+                    { text: "Lesão aguda, com predomínio de ALT sobre AST (razão < 1,0), refletindo um rompimento súbito da membrana dos hepatócitos e liberação da enzima citoplasmática (ALT).", isCorrect: true, explanation: "Correta. A elevação acentuada das transaminases com predomínio de ALT (AST/ALT < 1,0) é o padrão clássico de lesão hepatocelular aguda (ex: hepatite viral). Isso ocorre porque a ALT é majoritariamente citoplasmática e liberada em grande quantidade na necrose aguda." },
+                    { text: "Lesão colestática, pois a elevação proeminente das transaminases sempre precede a obstrução biliar, e a razão AST/ALT não tem valor diagnóstico nesse cenário.", isCorrect: false, explanation: "Incorreta. Este é um padrão claro de lesão hepatocelular, não colestática. A razão AST/ALT é um dos índices mais importantes na avaliação inicial." },
+                    { text: "Lesão de origem alcoólica, pois a razão AST/ALT é maior que 0,5, o que já sugere toxicidade pelo álcool, mesmo em quadros agudos.", isCorrect: false, explanation: "Incorreta. A lesão alcoólica é caracterizada por uma razão AST/ALT > 2,0. Uma razão de 0,6 fala fortemente contra essa etiologia." }
+                ]
+            },
+            {
+                question: "Um paciente com doença hepática crônica apresenta um tempo de protrombina (TP) prolongado em 5 segundos acima do valor de referência. O médico administra vitamina K parenteral e repete o exame 24 horas depois, observando que o TP permaneceu inalterado. Qual é a principal inferência clínica a ser feita a partir deste teste terapêutico?",
+                options: [
+                    { text: "A coagulopatia é causada por deficiência de vitamina K devido à má absorção intestinal, comum em hepatopatas.", isCorrect: false, explanation: "Incorreta. Se a causa fosse apenas a deficiência de vitamina K, o TP teria se corrigido (ou melhorado significativamente) após a sua reposição." },
+                    { text: "O prolongamento do TP é decorrente de uma disfunção grave da capacidade de síntese do fígado, que não consegue produzir os fatores de coagulação (II, V, VII, X).", isCorrect: true, explanation: "Correta. A falha na correção do TP após a administração de vitamina K demonstra que o problema não é a falta do cofator, mas sim a incapacidade do fígado de sintetizar as proteínas da coagulação. É um marcador de insuficiência hepática grave." },
+                    { text: "O paciente provavelmente está em uso de anticoagulantes orais, e o resultado deve ser avaliado pelo INR, não pelo TP em segundos.", isCorrect: false, explanation: "Incorreta. Embora o uso de anticoagulantes seja uma causa de TP alargado, o teste com vitamina K foi realizado para avaliar a função hepática, e sua falha em corrigir o TP tem um significado prognóstico importante no contexto da doença hepática." },
+                    { text: "O resultado exclui doença hepática como causa do TP alargado e sugere uma coagulopatia congênita, como hemofilia.", isCorrect: false, explanation: "Incorreta. Pelo contrário, este resultado reforça fortemente a doença hepática grave como a causa da coagulopatia." }
+                ]
+            },
+            {
+                question: "Um paciente apresenta urina escura (colúria) e fezes esbranquiçadas (acolia fecal). A análise laboratorial mostra aumento acentuado de bilirrubina direta no soro e presença de bilirrubina na urina. O urobilinogênio urinário está ausente. Qual mecanismo fisiopatológico explica esse conjunto de achados?",
+                options: [
+                    { text: "Uma desordem pré-hepática, como hemólise maciça, que leva a uma sobrecarga de bilirrubina indireta, excedendo a capacidade de conjugação do fígado.", isCorrect: false, explanation: "Incorreta. Na hemólise (pré-hepática), haveria aumento de bilirrubina indireta e excesso de urobilinogênio na urina e fezes, não acolia ou colúria." },
+                    { text: "Uma lesão hepatocelular grave, que impede a conjugação da bilirrubina, resultando em acúmulo de bilirrubina indireta e direta no sangue.", isCorrect: false, explanation: "Incorreta. Na lesão hepatocelular, pode haver aumento de ambas as bilirrubinas, mas a acolia fecal e a ausência de urobilinogênio não seriam completas, pois alguma bile ainda chegaria ao intestino." },
+                    { text: "Uma obstrução pós-hepática (colestase), que impede a chegada da bilirrubina conjugada (direta) ao intestino, causando seu refluxo para o sangue e sua filtração renal, além de impedir a formação de urobilinogênio e estercobilina.", isCorrect: true, explanation: "Correta. A obstrução impede a drenagem da bile para o intestino. Isso causa acolia (fezes sem cor) e ausência de urobilinogênio. A bilirrubina direta (conjugada e hidrossolúvel) refluxa para o sangue e é excretada na urina, causando a colúria." },
+                    { text: "Um aumento fisiológico do ciclo entero-hepático, que leva a uma maior reabsorção de urobilinogênio, resultando em sua ausência na urina e nas fezes.", isCorrect: false, explanation: "Incorreta. Um aumento da reabsorção de urobilinogênio levaria a um aumento do mesmo na urina, e não à sua ausência. Este cenário não explica a acolia e a colúria." }
+                ]
+            },
+            {
+                question: "Um paciente de 28 anos, sem histórico de vacinação para hepatite B, apresenta os seguintes marcadores sorológicos: HBsAg positivo, Anti-HBc IgM positivo, Anti-HBc IgG negativo, HBeAg positivo e Anti-HBs negativo. Qual é a interpretação correta deste perfil?",
+                options: [
+                    { text: "Hepatite B crônica em fase de replicação ativa.", isCorrect: false, explanation: "Incorreta. A presença de Anti-HBc IgM é o marcador da fase aguda. Na fase crônica, encontraríamos o Anti-HBc IgG." },
+                    { text: "Infecção resolvida, com imunidade natural.", isCorrect: false, explanation: "Incorreta. Em uma infecção resolvida, o HBsAg seria negativo e o Anti-HBs seria positivo, indicando imunidade." },
+                    { text: "Hepatite B aguda.", isCorrect: true, explanation: "Correta. Este perfil é clássico de hepatite B aguda: HBsAg positivo (infecção presente) e Anti-HBc IgM positivo (marcador de fase aguda). O HBeAg positivo indica alta replicação viral." },
+                    { text: "Imunidade conferida por vacinação.", isCorrect: false, explanation: "Incorreta. A imunidade vacinal é caracterizada pela presença isolada do Anti-HBs positivo. Todos os outros marcadores seriam negativos." }
+                ]
+            },
+            {
+                question: "Um paciente de 45 anos, usuário de drogas injetáveis no passado, apresenta em um exame de rastreamento Anti-HCV positivo. No entanto, o teste molecular (PCR) para HCV-RNA resultou negativo. Qual das seguintes opções NÃO é uma interpretação possível para este resultado?",
+                options: [
+                    { text: "Infecção aguda pelo HCV em fase de viremia baixa ou intermitente.", isCorrect: false, explanation: "Esta é uma interpretação possível. Em algumas fases da infecção, a carga viral pode ser indetectável transitoriamente." },
+                    { text: "Infecção crônica pelo HCV em paciente imunossuprimido.", isCorrect: true, explanation: "Correta (por ser a interpretação que NÃO é possível). O perfil de infecção crônica em imunossuprimido é tipicamente Anti-HCV negativo com HCV-RNA positivo, pois o paciente não consegue montar uma resposta de anticorpos detectável." },
+                    { text: "Uma infecção passada pelo HCV que foi resolvida espontaneamente pelo sistema imune.", isCorrect: false, explanation: "Esta é uma interpretação muito comum. Cerca de 15-25% dos infectados eliminam o vírus, mas mantêm o anticorpo (Anti-HCV) positivo como uma 'cicatriz sorológica'." },
+                    { text: "Um resultado falso-positivo do teste de anticorpos (Anti-HCV).", isCorrect: false, explanation: "Esta também é uma possibilidade, especialmente em populações de baixo risco, e a ausência do RNA viral reforça essa hipótese." }
+                ]
+            },
+            {
+                question: "Um paciente é diagnosticado como portador crônico de hepatite B (HBsAg positivo há mais de 6 meses, Anti-HBc IgG positivo). Subitamente, ele desenvolve um quadro de icterícia, com elevação acentuada das transaminases. A investigação sorológica adicional revela Anti-HDV IgM e Anti-HDV IgG positivos. Como esse quadro é classificado e qual sua implicação prognóstica mais provável?",
+                options: [
+                    { text: "Coinfecção HBV/HDV, que geralmente é autolimitada e tem bom prognóstico.", isCorrect: false, explanation: "Incorreta. Coinfecção ocorre quando as infecções agudas por HBV e HDV acontecem simultaneamente (o paciente teria Anti-HBc IgM positivo)." },
+                    { text: "Superinfecção por HDV em um portador crônico de HBV, quadro que frequentemente evolui de forma mais grave, com maior risco de cirrose.", isCorrect: true, explanation: "Correta. Este é o cenário clássico de superinfecção: um portador crônico de HBV (HBsAg+, Anti-HBc IgG+) que adquire o HDV. O prognóstico é pior do que na coinfecção." },
+                    { text: "Reativação (agudização) da hepatite B crônica, sendo a sorologia para hepatite D um achado incidental sem significado clínico.", isCorrect: false, explanation: "Incorreta. A presença de marcadores de infecção aguda por HDV (Anti-HDV IgM) é a causa mais provável da agudização e não pode ser ignorada." },
+                    { text: "Infecção aguda por HDV em um paciente com imunidade para hepatite B, o que é impossível, já que o HDV depende do HBV para replicação.", isCorrect: false, explanation: "Incorreta. O paciente não tem imunidade, ele é um portador crônico (HBsAg positivo), o que permite a replicação do vírus D." }
+                ]
+            },
+            {
+                question: "Durante a investigação de uma hepatite aguda, um paciente apresenta Anti-HAV IgM positivo. Observando o gráfico da evolução da infecção pelo HAV, em que momento da doença o RNA do HAV é tipicamente detectado nas fezes e qual a sua relevância?",
+                options: [
+                    { text: "O RNA viral aparece nas fezes somente após o pico das transaminases, coincidindo com o desaparecimento dos sintomas.", isCorrect: false, explanation: "Incorreta. O pico de excreção viral nas fezes ocorre antes do pico das transaminases e do surgimento dos sintomas." },
+                    { text: "O RNA viral é detectado nas fezes apenas durante a fase crônica da doença, que é rara na hepatite A.", isCorrect: false, explanation: "Incorreta. A hepatite A não cronifica, e a excreção viral ocorre na fase aguda." },
+                    { text: "O RNA viral surge precocemente nas fezes, antes mesmo do início dos sintomas e do pico das aminotransferases, sendo o principal responsável pela transmissão do vírus.", isCorrect: true, explanation: "Correta. O gráfico da evolução da hepatite A demonstra que a detecção de RNA do HAV nas fezes é um evento precoce, ocorrendo no período de incubação, o que explica a alta transmissibilidade da doença antes mesmo de o paciente saber que está doente." },
+                    { text: "O RNA viral nas fezes só é detectável if o paciente desenvolver falência hepática fulminante; caso contrário, não é encontrado.", isCorrect: false, explanation: "Incorreta. A excreção viral nas fezes é um evento típico da infecção aguda por HAV, independentemente da sua gravidade." }
+                ]
+            },
+            {
+                question: "Qual dos seguintes perfis sorológicos diferencia inequivocamente a imunidade adquirida por infecção natural prévia pelo vírus da hepatite B da imunidade adquirida por vacinação?",
+                options: [
+                    { text: "Presença de HBsAg positivo em ambos os casos.", isCorrect: false, explanation: "Incorreta. HBsAg positivo indica infecção ativa, não imunidade." },
+                    { text: "Presença de Anti-HBs positivo em ambos, mas com títulos mais elevados na infecção natural.", isCorrect: false, explanation: "Incorreta. Embora ambos os cenários resultem em Anti-HBs positivo, o título do anticorpo não é um diferenciador confiável." },
+                    { text: "Presença de Anti-HBc total (IgG) positivo na infecção natural e negativo na vacinação.", isCorrect: true, explanation: "Correta. A vacina contém apenas a proteína de superfície (HBsAg), induzindo somente o Anti-HBs. O Anti-HBc é um anticorpo contra o 'core' (núcleo) do vírus, e só aparece após uma infecção real. Portanto, sua presença é a marca da infecção natural." },
+                    { text: "Presença de HBeAg positivo na infecção natural e negativo na vacinação.", isCorrect: false, explanation: "Incorreta. HBeAg é um marcador de replicação viral e estaria ausente em ambos os casos de imunidade (infecção resolvida ou vacinação)." }
+                ]
+            },
+            {
+                question: "Um paciente com diagnóstico clínico de cirrose hepática de etiologia alcoólica é admitido com ascite volumosa. A paracentese diagnóstica é realizada. Qual achado no líquido ascítico, em conjunto com os exames séricos, seria mais sugestivo de que a ascite é causada por hipertensão portal?",
+                options: [
+                    { text: "Contagem de leucócitos no líquido ascítico superior a 500/mm³, com predomínio de polimorfonucleares.", isCorrect: false, explanation: "Incorreta. Este achado é diagnóstico de Peritonite Bacteriana Espontânea (PBE), uma complicação da ascite, mas não explica a sua causa primária." },
+                    { text: "Dosagem de proteínas totais no líquido ascítico de 3,0 g/dL.", isCorrect: false, explanation: "Incorreta. Um alto teor de proteínas caracteriza um exsudato, que fala contra a hipertensão portal (que causa transudato, pobre em proteínas)." },
+                    { text: "Gradiente de Albumina Soro-Ascite (GASA) de 1,5 g/dL.", isCorrect: true, explanation: "Correta. O GASA é o melhor marcador para diferenciar a causa da ascite. Um GASA ≥ 1,1 g/dL indica com alta acurácia que a causa é a hipertensão portal." },
+                    { text: "Cultura do líquido ascítico positiva para Escherichia coli.", isCorrect: false, explanation: "Incorreta. Assim como a contagem de leucócitos, uma cultura positiva indica infecção (PBE), não o mecanismo de formação da ascite." }
+                ]
+            },
+            {
+                question: "Um paciente cirrótico apresenta plaquetopenia (80.000/mm³), leucopenia (3.200/mm³) e anemia normocítica. Qual é a causa mais provável para essa pancitopenia no contexto da hepatopatia crônica avançada?",
+                options: [
+                    { text: "Toxicidade direta da medula óssea causada pelo consumo crônico de álcool.", isCorrect: false, explanation: "Incorreta. Embora o álcool possa ter um efeito mielotóxico, o hiperesplenismo é uma causa muito mais comum e proeminente de pancitopenia na cirrose avançada." },
+                    { text: "Deficiência de folato e vitamina B12, levando a uma anemia megaloblástica.", isCorrect: false, explanation: "Incorreta. A deficiência de folato/B12 causaria anemia macrocítica, mas não explicaria a plaquetopenia e a leucopenia de forma tão consistente como o hiperesplenismo." },
+                    { text: "Hiperesplenismo secundário à hipertensão portal, que leva ao sequestro esplênico das três séries celulares.", isCorrect: true, explanation: "Correta. A hipertensão portal causa congestão e aumento do baço (esplenomegalia). O baço aumentado sequestra e destrói as células sanguíneas, levando à trombocitopenia, leucopenia e anemia (pancitopenia)." },
+                    { text: "Hemorragias digestivas ocultas, causando perda crônica de ferro e consequente anemia ferropriva.", isCorrect: false, explanation: "Incorreta. A hemorragia causaria primariamente anemia (microcítica, por deficiência de ferro), mas não explicaria a queda das outras duas linhagens celulares (leucócitos e plaquetas)." }
+                ]
+            },
+            {
+                question: "Em um paciente com cirrose hepática e suspeita de desenvolvimento de carcinoma hepatocelular (CHC), qual dos seguintes exames de imagem é considerado o método mais sensível para a detecção precoce e caracterização de nódulos suspeitos?",
+                options: [
+                    { text: "Ultrassonografia abdominal, por ser o exame de primeira linha para avaliação morfológica do fígado.", isCorrect: false, explanation: "Incorreta. A USG é excelente para o rastreamento (geralmente a cada 6 meses), mas não é o método mais sensível para caracterizar um nódulo suspeito." },
+                    { text: "Tomografia computadorizada de abdome multifásica, útil para avaliar complicações como trombose portal.", isCorrect: false, explanation: "Incorreta. A TC é um ótimo método, mas o material de referência destaca a RM como superior para esta finalidade específica." },
+                    { text: "Ressonância magnética (RM) de abdome com contraste hepatoespecífico, utilizada em protocolos de rastreamento oncológico.", isCorrect: true, explanation: "Correta. O material afirma explicitamente que a RM com contraste hepatoespecífico é o 'método mais sensível para detecção precoce e caracterização de nódulos suspeitos de CHC'." },
+                    { text: "Elastografia hepática (FibroScan®), que mede a rigidez do fígado e confirma a presença de fibrose avançada.", isCorrect: false, explanation: "Incorreta. A elastografia mede o grau de fibrose/rigidez do fígado, não sendo um método para detectar ou caracterizar nódulos tumorais." }
+                ]
+            },
+            {
+                question: "Um paciente com cirrose descompensada desenvolve febre, dor abdominal e piora do estado geral. A paracentese revela 450 polimorfonucleares/mm³ no líquido ascítico. A cultura do líquido, inoculada em frascos de hemocultura à beira do leito, ainda está pendente. Qual é a conduta imediata mais apropriada?",
+                options: [
+                    { text: "Aguardar o resultado da cultura para iniciar antibioticoterapia específica, evitando o uso de antimicrobianos de amplo espectro.", isCorrect: false, explanation: "Incorreta. Atrasar o tratamento na PBE aumenta significativamente a mortalidade. A conduta não deve esperar a cultura." },
+                    { text: "Iniciar antibioticoterapia empírica imediatamente, pois a contagem de neutrófilos > 250/mm³ fecha o diagnóstico de Peritonite Bacteriana Espontânea (PBE).", isCorrect: true, explanation: "Correta. O diagnóstico de PBE é feito com uma contagem de polimorfonucleares ≥ 250/mm³ no líquido ascítico. Diante do diagnóstico, a antibioticoterapia empírica (geralmente com cefalosporina de 3ª geração) deve ser iniciada sem demora." },
+                    { text: "Realizar uma nova paracentese em 24 horas para confirmar a contagem celular antes de tomar qualquer medida terapêutica.", isCorrect: false, explanation: "Incorreta. Não há necessidade de confirmação. Atrasar o tratamento seria prejudicial ao paciente." },
+                    { text: "Solicitar hemoculturas e, se positivas, iniciar o tratamento para PBE, pois a cultura do líquido ascítico tem baixa sensibilidade.", isCorrect: false, explanation: "Incorreta. O tratamento é baseado na contagem celular do líquido ascítico, não na hemocultura. Embora hemoculturas devam ser coletadas, não se deve aguardar seu resultado para tratar." }
+                ]
+            },
+            {
+                question: "A avaliação laboratorial de um paciente com cirrose avançada mostra hipoalbuminemia, TP alargado, hiperbilirrubinemia e ureia sérica reduzida. Qual o mecanismo fisiopatológico que explica o achado de ureia baixa neste paciente?",
+                options: [
+                    { text: "Aumento da excreção renal de ureia devido à síndrome hepatorrenal.", isCorrect: false, explanation: "Incorreta. Na síndrome hepatorrenal ocorre insuficiência renal com diminuição da excreção de ureia, o que levaria ao seu aumento, e não redução." },
+                    { text: "Disfunção do ciclo da ureia no fígado, que está incapacitado de converter a amônia (produto do metabolismo de proteínas) em ureia.", isCorrect: true, explanation: "Correta. O fígado é responsável por converter a amônia tóxica em ureia, que é menos tóxica. Na insuficiência hepática grave, essa função falha, levando a uma diminuição da produção (e dos níveis séricos) de ureia e ao acúmulo de amônia, que contribui para a encefalopatia hepática." },
+                    { text: "Desnutrição proteica grave, que diminui a quantidade de substrato para a produção de ureia.", isCorrect: false, explanation: "Incorreta. Embora a desnutrição possa contribuir, a causa principal e mais direta da ureia baixa no contexto de falência hepática é a disfunção do ciclo da ureia." },
+                    { text: "Hemodiluição causada pela retenção de sódio e água, que falsamente reduz a concentração de ureia.", isCorrect: false, explanation: "Incorreta. A hemodiluição pode afetar a concentração de vários eletrólitos, mas a falha na síntese hepática é o mecanismo primário para a ureia baixa neste cenário clínico." }
+                ]
+            }
+        ];
+
+        // DOM Elements
+        const quizContainer = document.getElementById('quiz-container');
+        const questionSection = document.getElementById('question-section');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextButton = document.getElementById('next-button');
+        const resultsContainer = document.getElementById('results-container');
+        const scoreText = document.getElementById('score-text');
+        const feedbackText = document.getElementById('feedback-text');
+        const restartButton = document.getElementById('restart-button');
+        const questionCounter = document.getElementById('question-counter');
+        const progressBar = document.getElementById('progress-bar');
+        
+        // Quiz state
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsContainer.classList.add('hidden');
+            questionSection.classList.remove('hidden');
+            nextButton.classList.add('hidden');
+            document.getElementById('navigation-section').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            const currentQuestion = quizData[currentQuestionIndex];
+            const questionNumber = currentQuestionIndex + 1;
+            
+            questionCounter.innerText = `Questão ${questionNumber} de ${quizData.length}`;
+            progressBar.style.width = `${(questionNumber / quizData.length) * 100}%`;
+            questionText.innerText = currentQuestion.question;
+
+            currentQuestion.options.forEach(option => {
+                const optionWrapper = document.createElement('div');
+                optionWrapper.classList.add('option-wrapper');
+
+                const button = document.createElement('button');
+                button.innerHTML = option.text;
+                button.classList.add('option-btn', 'w-full', 'text-left', 'p-4', 'border-2', 'border-gray-300', 'rounded-lg', 'hover:bg-blue-50', 'hover:border-blue-400', 'focus:outline-none', 'focus:ring-2', 'focus:ring-blue-400');
+                
+                button.addEventListener('click', () => selectAnswer(button, option, optionWrapper));
+                optionWrapper.appendChild(button);
+
+                const explanationP = document.createElement('p');
+                explanationP.innerHTML = `<b>Justificativa:</b> ${option.explanation}`;
+                explanationP.classList.add('explanation', 'text-sm', 'mt-2', 'p-3', 'rounded-md', 'opacity-0', 'max-h-0', 'overflow-hidden', 'transition-all', 'duration-500');
+                optionWrapper.appendChild(explanationP);
+                
+                optionsContainer.appendChild(optionWrapper);
+            });
+        }
+
+        function resetState() {
+            nextButton.classList.add('hidden');
+            while (optionsContainer.firstChild) {
+                optionsContainer.removeChild(optionsContainer.firstChild);
+            }
+        }
+        
+        function selectAnswer(selectedButton, selectedOption, wrapper) {
+            if (selectedOption.isCorrect) {
+                score++;
+            }
+            
+            Array.from(optionsContainer.children).forEach((childWrapper, index) => {
+                const button = childWrapper.querySelector('button');
+                const explanation = childWrapper.querySelector('p');
+                const optionData = quizData[currentQuestionIndex].options[index];
+
+                button.disabled = true;
+
+                // Style all explanations and reveal them
+                explanation.classList.remove('opacity-0', 'max-h-0');
+                explanation.classList.add('opacity-100', 'max-h-screen');
+
+                if(optionData.isCorrect){
+                   button.classList.add('correct');
+                   explanation.classList.add('bg-green-50', 'text-green-800');
+                } else {
+                   explanation.classList.add('bg-red-50', 'text-red-800');
+                }
+                
+                if (button === selectedButton && !optionData.isCorrect) {
+                    button.classList.add('incorrect');
+                }
+            });
+
+            if (quizData.length > currentQuestionIndex + 1) {
+                nextButton.classList.remove('hidden');
+            } else {
+                showResults();
+            }
+        }
+        
+        function showResults() {
+             questionSection.classList.add('hidden');
+             document.getElementById('navigation-section').classList.add('hidden');
+             resultsContainer.classList.remove('hidden');
+             scoreText.innerText = `${score} / ${quizData.length}`;
+
+            let finalFeedback = "";
+            const percentage = (score / quizData.length) * 100;
+            if (percentage === 100) {
+                finalFeedback = "Excelente! Você demonstrou domínio completo do assunto.";
+            } else if (percentage >= 70) {
+                finalFeedback = "Ótimo desempenho! Você tem um bom conhecimento sobre o tema.";
+            } else if (percentage >= 50) {
+                finalFeedback = "Bom trabalho. Continue estudando os detalhes para aprimorar seu conhecimento.";
+            } else {
+                finalFeedback = "Não desanime. Reveja os temas e tente novamente para fixar o conteúdo.";
+            }
+            feedbackText.innerText = finalFeedback;
+        }
+
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            showQuestion();
+        });
+
+        restartButton.addEventListener('click', startQuiz);
+
+        // Initial call
+        startQuiz();
+    </script>
+</body>
+</html>
